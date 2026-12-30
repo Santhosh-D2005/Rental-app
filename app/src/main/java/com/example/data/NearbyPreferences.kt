@@ -64,4 +64,13 @@ class NearbyPreferences(private val context: Context, private val uid: String) {
             prefs[keyRead] = current + propertyIds
         }
     }
+
+    suspend fun clearAll() {
+        context.nearbyDataStore.edit { prefs ->
+            prefs.remove(keyRadius)
+            prefs.remove(keyAlertsEnabled)
+            prefs.remove(keyNotified)
+            prefs.remove(keyRead)
+        }
+    }
 }

@@ -1,6 +1,7 @@
 package com.example.data
 
 import com.google.firebase.Firebase
+import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
@@ -111,6 +112,60 @@ class UserRepository(private val db: FirebaseFirestore) {
             throw e
         } catch (e: Exception) {
             handleFirestoreError(e, OperationType.UPDATE, path)
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * Permanently deletes the signed-in user's owned property listings/photos,
+     * user profile document, and Firebase Auth account.
+     * Checks session recency first so Firestore records aren't wiped if re-authentication is required.
+     */
+    suspend fun deleteAccountAndData(): Result<Unit> {
+        val currentUser = auth.currentUser
+            ?: return Result.failure(IllegalStateException("Please sign in first."))
+        val uid = currentUser.uid
+        var path = "users/$uid"
+        return try {
+            val lastSignIn = currentUser.metadata?.lastSignInTimestamp ?: 0L
+            val ageMs = System.currentTimeMillis() - lastSignIn
+            if (lastSignIn > 0L && ageMs > 4 * 60 * 1000L) {
+                return Result.failure(
+                    IllegalStateException("Please sign out and sign back in, then delete your account.")
+                )
+            }
+
+            // Delete owner's properties and deterministic photo sub-documents
+            path = "properties"
+            val owned = db.collection("properties")
+                .whereEqualTo("ownerId", uid)
+                .get()
+                .await()
+            for (doc in owned.documents) {
+                val photoCount = (doc.getLong("photoCount") ?: 0L).toInt().coerceIn(0, 4)
+                for (i in 0 until photoCount) {
+                    runCatching {
+                        doc.reference.collection("photos").document("photo_$i").delete().await()
+                    }
+                }
+                doc.reference.delete().await()
+            }
+
+            // Delete private user profile
+            path = "users/$uid"
+            db.collection("users").document(uid).delete().await()
+
+            // Delete Firebase Auth account
+            currentUser.delete().await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: FirebaseAuthRecentLoginRequiredException) {
+            Result.failure(
+                IllegalStateException("Please sign out and sign back in, then delete your account.")
+            )
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, path)
             Result.failure(e)
         }
     }

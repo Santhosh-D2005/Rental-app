@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "Basera"
+rootProject.name = "Nest"
 
 include(":app")

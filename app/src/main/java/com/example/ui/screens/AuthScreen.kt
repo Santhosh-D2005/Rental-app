@@ -94,14 +94,14 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
             ) {
                 Image(
                     painter = painterResource(R.drawable.ic_basera_fg),
-                    contentDescription = "Basera",
+                    contentDescription = "Nest",
                     modifier = Modifier
                         .size(32.dp)
                         .clip(RoundedCornerShape(8.dp)),
                     contentScale = ContentScale.Crop
                 )
                 Text(
-                    text = "Basera",
+                    text = "Nest",
                     fontFamily = PlayfairDisplayFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 22.sp,
@@ -115,7 +115,7 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
             ) {
                 AsyncImage(
                     model = R.drawable.img_auth_hero,
-                    contentDescription = "Basera home",
+                    contentDescription = "Nest home",
                     placeholder = previewPainter,
                     error = previewPainter,
                     contentScale = ContentScale.Crop,

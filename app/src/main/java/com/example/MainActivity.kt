@@ -236,6 +236,7 @@ private fun AuthenticatedSession(
     val profileState by sessionVm.profileState.collectAsStateWithLifecycle()
     val locationState by sessionVm.locationState.collectAsStateWithLifecycle()
     val isSavingProfile by sessionVm.isSavingProfile.collectAsStateWithLifecycle()
+    val isDeletingAccount by sessionVm.isDeletingAccount.collectAsStateWithLifecycle()
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner, context) {
@@ -330,6 +331,7 @@ private fun AuthenticatedSession(
                             location = locState.location,
                             marketVm = marketVm,
                             isSavingProfile = isSavingProfile,
+                            isDeletingAccount = isDeletingAccount,
                             deepLinkPropertyId = deepLinkPropertyId,
                             onConsumeDeepLink = onConsumeDeepLink,
                             themeMode = themeMode,
@@ -340,7 +342,13 @@ private fun AuthenticatedSession(
                                 }
                             },
                             onRefreshLocation = { sessionVm.checkAndFetchLocation() },
-                            onSignOut = onSignOut
+                            onSignOut = onSignOut,
+                            onDeleteAccount = { onError ->
+                                sessionVm.deleteAccount(nearbyPreferences) { res ->
+                                    res.onSuccess { onSignOut() }
+                                        .onFailure { onError(it.message ?: "Could not delete account.") }
+                                }
+                            }
                         )
                     }
                     else -> {
@@ -362,13 +370,15 @@ private fun MainWorkspace(
     location: UserLocation,
     marketVm: MarketplaceViewModel,
     isSavingProfile: Boolean,
+    isDeletingAccount: Boolean,
     deepLinkPropertyId: String?,
     onConsumeDeepLink: () -> Unit,
     themeMode: AppThemeMode,
     onThemeModeChange: (AppThemeMode) -> Unit,
     onUpdateProfile: (String, String, UserRole, (String) -> Unit) -> Unit,
     onRefreshLocation: () -> Unit,
-    onSignOut: () -> Unit
+    onSignOut: () -> Unit,
+    onDeleteAccount: ((String) -> Unit) -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -676,12 +686,14 @@ private fun MainWorkspace(
                             themeMode = themeMode,
                             countHomesWithinRadius = marketVm::countHomesWithinRadius,
                             isSaving = isSavingProfile,
+                            isDeletingAccount = isDeletingAccount,
                             onSetRadiusKm = marketVm::setRadiusKm,
                             onToggleAlerts = marketVm::setAlertsEnabled,
                             onThemeModeChange = onThemeModeChange,
                             onUpdateProfile = onUpdateProfile,
                             onRefreshLocation = onRefreshLocation,
-                            onSignOut = onSignOut
+                            onSignOut = onSignOut,
+                            onDeleteAccount = onDeleteAccount
                         )
                     }
                 }

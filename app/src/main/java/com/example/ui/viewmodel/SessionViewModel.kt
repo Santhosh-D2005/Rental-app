@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.LocationGateState
 import com.example.data.LocationService
+import com.example.data.NearbyPreferences
 import com.example.data.UiState
 import com.example.data.UserProfile
 import com.example.data.UserRepository
@@ -46,6 +47,9 @@ class SessionViewModel(
 
     private val _isSavingProfile = MutableStateFlow(false)
     val isSavingProfile: StateFlow<Boolean> = _isSavingProfile.asStateFlow()
+
+    private val _isDeletingAccount = MutableStateFlow(false)
+    val isDeletingAccount: StateFlow<Boolean> = _isDeletingAccount.asStateFlow()
 
     fun checkAndFetchLocation() {
         viewModelScope.launch {
@@ -107,6 +111,21 @@ class SessionViewModel(
             _isSavingProfile.value = true
             val res = userRepository.updateProfile(fullName, phone, role)
             _isSavingProfile.value = false
+            onComplete(res)
+        }
+    }
+
+    fun deleteAccount(
+        nearbyPreferences: NearbyPreferences,
+        onComplete: (Result<Unit>) -> Unit
+    ) {
+        viewModelScope.launch {
+            _isDeletingAccount.value = true
+            val res = userRepository.deleteAccountAndData()
+            if (res.isSuccess) {
+                runCatching { nearbyPreferences.clearAll() }
+            }
+            _isDeletingAccount.value = false
             onComplete(res)
         }
     }
