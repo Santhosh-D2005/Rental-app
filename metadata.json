@@ -1,0 +1,6 @@
+{
+  "name": "Basera",
+  "description": "Location-aware rental marketplace for India connecting owners and tenants with bachelor/family filters, visit bookings, and live chat.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
