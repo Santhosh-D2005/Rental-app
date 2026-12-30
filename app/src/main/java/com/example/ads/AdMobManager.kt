@@ -42,9 +42,9 @@ object AdMobManager {
                     isInitializing.set(false)
                     preloadInterstitial(appContext)
                 }
-            } catch (e: Exception) {
+            } catch (t: Throwable) {
                 isInitializing.set(false)
-                Log.w(TAG, "MobileAds initialization failed: ${e.message}")
+                Log.w(TAG, "MobileAds initialization failed: ${t.message}")
             }
         }
     }
@@ -79,10 +79,10 @@ object AdMobManager {
                         }
                     }
                 )
-            } catch (e: Exception) {
+            } catch (t: Throwable) {
                 interstitialAd = null
                 isLoadingInterstitial.set(false)
-                Log.w(TAG, "Interstitial load error: ${e.message}")
+                Log.w(TAG, "Interstitial load error: ${t.message}")
             }
         }
     }
@@ -118,6 +118,12 @@ object AdMobManager {
                 onDone()
             }
         }
-        ad.show(activity)
+        try {
+            ad.show(activity)
+        } catch (t: Throwable) {
+            Log.w(TAG, "Interstitial show error: ${t.message}")
+            preloadInterstitial(activity)
+            onDone()
+        }
     }
 }

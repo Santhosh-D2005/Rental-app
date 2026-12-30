@@ -16,8 +16,8 @@ android {
     applicationId = "com.aistudio.basera.rntqkx"
     minSdk = 24
     targetSdk = 37
-    versionCode = 3
-    versionName = "3.0"
+    versionCode = 4
+    versionName = "3.1"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -56,8 +56,8 @@ android {
   buildTypes {
     release {
       isCrunchPngs = false
-      isMinifyEnabled = true
-      isShrinkResources = true
+      isMinifyEnabled = false
+      isShrinkResources = false
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       manifestPlaceholders["ADMOB_APP_ID"] = releaseAdmobAppId
       buildConfigField("String", "ADMOB_BANNER_UNIT_ID", "\"$releaseAdmobBannerUnitId\"")
