@@ -22,6 +22,19 @@ android {
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
 
+  // Public AdMob IDs: release uses the production account (overridable via -PADMOB_*),
+  // while debug keeps Google's official test IDs to prevent invalid-traffic strikes during testing.
+  val testAdmobAppId = "ca-app-pub-3940256099942544~3347511713"
+  val testAdmobBannerUnitId = "ca-app-pub-3940256099942544/9214589741"
+  val testAdmobInterstitialUnitId = "ca-app-pub-3940256099942544/1033173712"
+
+  val releaseAdmobAppId = (project.findProperty("ADMOB_APP_ID") as? String)
+    ?: "ca-app-pub-6221264275692660~7930462767"
+  val releaseAdmobBannerUnitId = (project.findProperty("ADMOB_BANNER_UNIT_ID") as? String)
+    ?: "ca-app-pub-6221264275692660/4793785655"
+  val releaseAdmobInterstitialUnitId = (project.findProperty("ADMOB_INTERSTITIAL_UNIT_ID") as? String)
+    ?: "ca-app-pub-6221264275692660/4219070581"
+
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,
   // and updating Android apps in AI Studio.
   signingConfigs {
@@ -45,11 +58,17 @@ android {
       isCrunchPngs = false
       isMinifyEnabled = false
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+      manifestPlaceholders["ADMOB_APP_ID"] = releaseAdmobAppId
+      buildConfigField("String", "ADMOB_BANNER_UNIT_ID", "\"$releaseAdmobBannerUnitId\"")
+      buildConfigField("String", "ADMOB_INTERSTITIAL_UNIT_ID", "\"$releaseAdmobInterstitialUnitId\"")
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
       signingConfig = signingConfigs.getByName("release")
     }
     debug {
+      manifestPlaceholders["ADMOB_APP_ID"] = testAdmobAppId
+      buildConfigField("String", "ADMOB_BANNER_UNIT_ID", "\"$testAdmobBannerUnitId\"")
+      buildConfigField("String", "ADMOB_INTERSTITIAL_UNIT_ID", "\"$testAdmobInterstitialUnitId\"")
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
       signingConfig = signingConfigs.getByName("debugConfig")
@@ -121,6 +140,7 @@ dependencies {
   // implementation(libs.moshi.kotlin)
   // implementation(libs.okhttp)
   implementation(libs.play.services.location)
+  implementation(libs.play.services.ads)
   // implementation(libs.retrofit)
   testImplementation(libs.androidx.compose.ui.test.junit4)
   testImplementation(libs.androidx.core)

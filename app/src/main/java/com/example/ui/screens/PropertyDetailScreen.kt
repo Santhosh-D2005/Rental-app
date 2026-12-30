@@ -1,7 +1,6 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -31,13 +30,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
-import androidx.compose.material.icons.outlined.EventAvailable
-import androidx.compose.material.icons.outlined.HomeWork
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Phone
-import androidx.compose.material.icons.outlined.SquareFoot
-import androidx.compose.material.icons.rounded.AccountBalanceWallet
-import androidx.compose.material.icons.rounded.Bed
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -61,9 +55,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -77,7 +69,7 @@ import com.example.ui.components.PreferenceBadge
 import com.example.ui.components.baseraChipColors
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PropertyDetailScreen(
     property: Property,
@@ -117,9 +109,9 @@ fun PropertyDetailScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(bottom = 100.dp)
+                .padding(bottom = 96.dp)
         ) {
-            // Photo Carousel Header
+            // Edge-to-edge Photo Carousel
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -129,17 +121,15 @@ fun PropertyDetailScreen(
                     state = pagerState,
                     modifier = Modifier.fillMaxSize()
                 ) { page ->
-                    val img = gallery.getOrNull(page)
                     Base64PropertyImage(
-                        base64 = img,
+                        base64 = gallery.getOrNull(page),
                         contentDescription = "${property.title} photo ${page + 1}",
                         modifier = Modifier.fillMaxSize()
                     )
                 }
 
-                // Back Button with safe status-bar inset & 48dp touch target
                 Surface(
-                    color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.92f),
+                    color = MaterialTheme.colorScheme.background.copy(alpha = 0.9f),
                     shape = CircleShape,
                     modifier = Modifier
                         .statusBarsPadding()
@@ -161,53 +151,54 @@ fun PropertyDetailScreen(
                 if (isLoadingPhotos) {
                     CircularProgressIndicator(
                         modifier = Modifier
-                            .size(28.dp)
+                            .size(26.dp)
                             .align(Alignment.Center),
                         color = Color.White,
-                        strokeWidth = 2.5.dp
+                        strokeWidth = 2.dp
                     )
                 }
 
                 if (gallery.size > 1) {
                     Surface(
-                        color = Color.Black.copy(alpha = 0.55f),
-                        shape = RoundedCornerShape(999.dp),
+                        color = Color.Black.copy(alpha = 0.6f),
+                        shape = RoundedCornerShape(6.dp),
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
-                            .padding(14.dp)
+                            .padding(12.dp)
                     ) {
                         Text(
-                            text = "${pagerState.currentPage + 1} / ${gallery.size}",
+                            text = "${pagerState.currentPage + 1}/${gallery.size}",
                             style = MaterialTheme.typography.labelSmall,
                             color = Color.White,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                         )
                     }
                 }
             }
 
+            // Open Editorial Details (no stacked bordered boxes)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp, vertical = 18.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    PreferenceBadge(preference = property.parsedPreference)
-                    if (distanceKm != null && distanceKm < 1000.0) {
-                        Text(
-                            text = Formatters.formatDistance(distanceKm),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary
-                        )
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        PreferenceBadge(preference = property.parsedPreference)
+                        if (distanceKm != null && distanceKm < 1000.0) {
+                            Text(
+                                text = Formatters.formatDistance(distanceKm),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
-                }
 
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         text = property.title,
                         style = MaterialTheme.typography.headlineLarge,
@@ -215,13 +206,13 @@ fun PropertyDetailScreen(
                     )
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.LocationOn,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(16.dp)
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(15.dp)
                         )
                         Text(
                             text = "${property.locality}, ${property.city}",
@@ -231,95 +222,66 @@ fun PropertyDetailScreen(
                     }
                 }
 
-                // Rent & Deposit Card
-                Surface(
-                    color = MaterialTheme.colorScheme.surfaceContainer,
-                    shape = RoundedCornerShape(18.dp),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column {
-                            Text(
-                                text = "Monthly rent",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                text = Formatters.formatInr(property.rentInr),
-                                style = MaterialTheme.typography.headlineMedium,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text(
-                                text = "Security deposit",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                text = Formatters.formatInr(property.depositInr),
-                                style = MaterialTheme.typography.titleLarge,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    }
-                }
-
-                // Specs grid
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    SpecTile(
-                        icon = Icons.Rounded.Bed,
-                        label = "Configuration",
-                        value = Formatters.bhkLabel(property.bhk),
-                        modifier = Modifier.weight(1f)
-                    )
-                    SpecTile(
-                        icon = Icons.Outlined.SquareFoot,
-                        label = "Carpet area",
-                        value = "${property.sizeSqFt} sq ft",
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    SpecTile(
-                        icon = Icons.Outlined.HomeWork,
-                        label = "Property type",
-                        value = property.parsedType.label,
-                        modifier = Modifier.weight(1f)
-                    )
-                    SpecTile(
-                        icon = Icons.Rounded.AccountBalanceWallet,
-                        label = "Tenant policy",
-                        value = property.parsedPreference.label,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
+                // Inline Key Specs Row
+                Text(
+                    text = "${Formatters.bhkLabel(property.bhk)} · ${property.sizeSqFt} sq ft · ${property.parsedType.label}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
 
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        text = "About this home",
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                    Text(
-                        text = property.description,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                // Rent & Deposit cleanly aligned
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = "RENT",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = "${Formatters.formatInr(property.rentInr)}/mo",
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+                    }
+                    Column(
+                        horizontalAlignment = Alignment.End,
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = "DEPOSIT",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = Formatters.formatInr(property.depositInr),
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
                 }
+
+                if (property.description.isNotBlank()) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            text = "About",
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Text(
+                            text = property.description,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
@@ -333,79 +295,73 @@ fun PropertyDetailScreen(
                     )
                 }
 
-                // Owner Card
-                Surface(
-                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                    shape = RoundedCornerShape(18.dp),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    modifier = Modifier.fillMaxWidth()
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                // Minimal Owner Row
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        shape = CircleShape,
+                        modifier = Modifier.size(44.dp)
                     ) {
-                        Surface(
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                            shape = CircleShape,
-                            modifier = Modifier.size(46.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Text(
-                                    text = property.ownerName.take(1).uppercase(),
-                                    style = MaterialTheme.typography.titleLarge,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                        }
-                        Column(modifier = Modifier.weight(1f)) {
+                        Box(contentAlignment = Alignment.Center) {
                             Text(
-                                text = property.ownerName,
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                            Text(
-                                text = "Property Owner",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Phone,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Text(
-                                text = "+91 ${property.ownerPhone}",
-                                style = MaterialTheme.typography.labelMedium,
+                                text = property.ownerName.take(1).uppercase(),
+                                style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                         }
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = property.ownerName,
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Text(
+                            text = "Owner",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Phone,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Text(
+                            text = "+91 ${property.ownerPhone}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
                     }
                 }
             }
         }
 
-        // Sticky Bottom Action Bar
+        // Clean Sticky Bottom Bar
         if (!isOwner) {
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                tonalElevation = 4.dp,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .align(Alignment.BottomCenter)
+                    .background(MaterialTheme.colorScheme.background)
             ) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .navigationBarsPadding()
                         .padding(horizontal = 16.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     OutlinedButton(
                         onClick = {
@@ -418,10 +374,10 @@ fun PropertyDetailScreen(
                             }
                         },
                         enabled = !isOpeningChat,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(10.dp),
                         modifier = Modifier
                             .weight(1f)
-                            .height(50.dp)
+                            .height(48.dp)
                             .testTag("detail_message_owner_button")
                     ) {
                         if (isOpeningChat) {
@@ -434,14 +390,12 @@ fun PropertyDetailScreen(
                     }
                     Button(
                         onClick = { showBookingSheet = true },
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(10.dp),
                         modifier = Modifier
                             .weight(1.3f)
-                            .height(50.dp)
+                            .height(48.dp)
                             .testTag("detail_book_visit_button")
                     ) {
-                        Icon(Icons.Outlined.EventAvailable, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.size(6.dp))
                         Text("Book visit")
                     }
                 }
@@ -457,49 +411,11 @@ fun PropertyDetailScreen(
                 val result = onBookVisit(dateIso, slot, note)
                 if (result.isSuccess) {
                     showBookingSheet = false
-                    onShowMessage("Visit request sent to ${property.ownerName}!")
+                    onShowMessage("Visit request sent.")
                 }
                 result
             }
         )
-    }
-}
-
-@Composable
-private fun SpecTile(
-    icon: ImageVector,
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        modifier = modifier,
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-    ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(18.dp)
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
-                text = value,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-        }
     }
 }
 
@@ -522,8 +438,8 @@ private fun BookVisitSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+        containerColor = MaterialTheme.colorScheme.background,
+        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
     ) {
         Column(
             modifier = Modifier
@@ -533,17 +449,17 @@ private fun BookVisitSheet(
                 .padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Schedule a visit", style = MaterialTheme.typography.headlineMedium)
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("Book visit", style = MaterialTheme.typography.headlineMedium)
                 Text(
-                    text = "${property.title} · ${Formatters.formatInr(property.rentInr)}/mo",
+                    text = property.title,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Pick a date", style = MaterialTheme.typography.titleMedium)
+                Text("Date", style = MaterialTheme.typography.labelLarge)
                 LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     contentPadding = PaddingValues(end = 8.dp)
@@ -551,7 +467,7 @@ private fun BookVisitSheet(
                     items(dates) { (iso, label) ->
                         val selected = selectedDate == iso
                         Surface(
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(10.dp),
                             color = if (selected) MaterialTheme.colorScheme.primary
                             else MaterialTheme.colorScheme.surfaceContainer,
                             contentColor = if (selected) MaterialTheme.colorScheme.onPrimary
@@ -562,7 +478,7 @@ private fun BookVisitSheet(
                         ) {
                             Text(
                                 text = label,
-                                style = MaterialTheme.typography.labelLarge,
+                                style = MaterialTheme.typography.labelMedium,
                                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
                             )
                         }
@@ -571,7 +487,7 @@ private fun BookVisitSheet(
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Preferred time slot", style = MaterialTheme.typography.titleMedium)
+                Text("Time", style = MaterialTheme.typography.labelLarge)
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -590,11 +506,10 @@ private fun BookVisitSheet(
             OutlinedTextField(
                 value = note,
                 onValueChange = { note = it.take(350) },
-                label = { Text("Note for owner (optional)") },
-                placeholder = { Text("E.g., moving next month with family / working professional") },
+                label = { Text("Note (optional)") },
                 minLines = 2,
                 maxLines = 4,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(10.dp),
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -607,15 +522,15 @@ private fun BookVisitSheet(
                         isSubmitting = true
                         errorMessage = null
                         val res = onConfirm(selectedDate, selectedSlot, note)
-                        res.onFailure { errorMessage = it.message ?: "Could not submit visit booking." }
+                        res.onFailure { errorMessage = it.message ?: "Could not book visit." }
                         isSubmitting = false
                     }
                 },
                 enabled = !isSubmitting,
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(10.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp)
+                    .height(50.dp)
                     .testTag("confirm_book_visit_button")
             ) {
                 if (isSubmitting) {
@@ -625,7 +540,7 @@ private fun BookVisitSheet(
                         strokeWidth = 2.dp
                     )
                 } else {
-                    Text("Send visit request")
+                    Text("Confirm visit")
                 }
             }
         }

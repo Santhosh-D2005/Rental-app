@@ -10,6 +10,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -40,6 +41,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -50,8 +52,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
 import androidx.credentials.CredentialManager
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -60,6 +64,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.ads.AdMobManager
+import com.example.data.AppThemeMode
 import com.example.data.BookingRepository
 import com.example.data.ChatRepository
 import com.example.data.ChatThread
@@ -69,11 +75,13 @@ import com.example.data.NearbyNotificationHelper
 import com.example.data.NearbyPreferences
 import com.example.data.Property
 import com.example.data.PropertyRepository
+import com.example.data.ThemePreferences
 import com.example.data.UiState
 import com.example.data.UserLocation
 import com.example.data.UserProfile
 import com.example.data.UserRepository
 import com.example.data.UserRole
+import com.example.data.findActivity
 import com.example.data.performSignOut
 import com.example.ui.components.ErrorBanner
 import com.example.ui.screens.AccountScreen
@@ -103,15 +111,36 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        AdMobManager.initialize(this)
         NearbyNotificationHelper.ensureChannel(this)
         deepLinkPropertyId.value = intent?.getStringExtra(NearbyNotificationHelper.EXTRA_PROPERTY_ID)
 
         setContent {
-            BaseraTheme {
+            val themePreferences = remember { ThemePreferences(applicationContext) }
+            val themeMode by themePreferences.themeModeFlow.collectAsStateWithLifecycle(
+                initialValue = AppThemeMode.SYSTEM
+            )
+            val darkTheme = when (themeMode) {
+                AppThemeMode.LIGHT -> false
+                AppThemeMode.DARK -> true
+                AppThemeMode.SYSTEM -> isSystemInDarkTheme()
+            }
+            val view = LocalView.current
+            SideEffect {
+                val controller = WindowCompat.getInsetsController(window, view)
+                controller.isAppearanceLightStatusBars = !darkTheme
+                controller.isAppearanceLightNavigationBars = !darkTheme
+            }
+            val scope = rememberCoroutineScope()
+            BaseraTheme(darkTheme = darkTheme) {
                 val pendingId by deepLinkPropertyId.collectAsStateWithLifecycle()
                 BaseraRootApp(
                     deepLinkPropertyId = pendingId,
-                    onConsumeDeepLink = { deepLinkPropertyId.value = null }
+                    onConsumeDeepLink = { deepLinkPropertyId.value = null },
+                    themeMode = themeMode,
+                    onThemeModeChange = { mode ->
+                        scope.launch { themePreferences.setThemeMode(mode) }
+                    }
                 )
             }
         }
@@ -141,7 +170,9 @@ private enum class MainTab(
 @Composable
 private fun BaseraRootApp(
     deepLinkPropertyId: String?,
-    onConsumeDeepLink: () -> Unit
+    onConsumeDeepLink: () -> Unit,
+    themeMode: AppThemeMode,
+    onThemeModeChange: (AppThemeMode) -> Unit
 ) {
     var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
 
@@ -163,7 +194,9 @@ private fun BaseraRootApp(
                 email = user.email ?: "",
                 displayName = user.displayName ?: "",
                 deepLinkPropertyId = deepLinkPropertyId,
-                onConsumeDeepLink = onConsumeDeepLink
+                onConsumeDeepLink = onConsumeDeepLink,
+                themeMode = themeMode,
+                onThemeModeChange = onThemeModeChange
             )
         }
     }
@@ -175,7 +208,9 @@ private fun AuthenticatedSession(
     email: String,
     displayName: String,
     deepLinkPropertyId: String?,
-    onConsumeDeepLink: () -> Unit
+    onConsumeDeepLink: () -> Unit,
+    themeMode: AppThemeMode,
+    onThemeModeChange: (AppThemeMode) -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -297,6 +332,8 @@ private fun AuthenticatedSession(
                             isSavingProfile = isSavingProfile,
                             deepLinkPropertyId = deepLinkPropertyId,
                             onConsumeDeepLink = onConsumeDeepLink,
+                            themeMode = themeMode,
+                            onThemeModeChange = onThemeModeChange,
                             onUpdateProfile = { name, phone, role, onError ->
                                 sessionVm.updateProfile(name, phone, role) { res ->
                                     res.onFailure { onError(it.message ?: "Could not update profile.") }
@@ -327,6 +364,8 @@ private fun MainWorkspace(
     isSavingProfile: Boolean,
     deepLinkPropertyId: String?,
     onConsumeDeepLink: () -> Unit,
+    themeMode: AppThemeMode,
+    onThemeModeChange: (AppThemeMode) -> Unit,
     onUpdateProfile: (String, String, UserRole, (String) -> Unit) -> Unit,
     onRefreshLocation: () -> Unit,
     onSignOut: () -> Unit
@@ -451,7 +490,11 @@ private fun MainWorkspace(
             onBack = { selectedProperty = null },
             onLoadPhotos = { marketVm.loadPhotosForProperty(prop) },
             onBookVisit = { dateIso, slot, note ->
-                marketVm.bookVisit(prop, profile, dateIso, slot, note)
+                val result = marketVm.bookVisit(prop, profile, dateIso, slot, note)
+                if (result.isSuccess) {
+                    context.findActivity()?.let { AdMobManager.showInterstitialIfReady(it) }
+                }
+                result
             },
             onMessageOwner = {
                 val res = marketVm.openOrCreateChat(
@@ -481,23 +524,27 @@ private fun MainWorkspace(
             containerColor = MaterialTheme.colorScheme.background,
             bottomBar = {
                 if (!useRail) {
-                    NavigationBar(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
-                    ) {
-                        tabs.forEach { tab ->
-                            val selected = activeTab == tab
-                            NavigationBarItem(
-                                selected = selected,
-                                onClick = { activeTab = tab },
-                                icon = {
-                                    Icon(
-                                        imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                        contentDescription = tab.label
-                                    )
-                                },
-                                label = { Text(tab.label) },
-                                modifier = Modifier.testTag("nav_tab_${tab.name.lowercase()}")
-                            )
+                    androidx.compose.foundation.layout.Column {
+                        androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        NavigationBar(
+                            containerColor = MaterialTheme.colorScheme.background,
+                            tonalElevation = 0.dp
+                        ) {
+                            tabs.forEach { tab ->
+                                val selected = activeTab == tab
+                                NavigationBarItem(
+                                    selected = selected,
+                                    onClick = { activeTab = tab },
+                                    icon = {
+                                        Icon(
+                                            imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                            contentDescription = tab.label
+                                        )
+                                    },
+                                    label = { Text(tab.label) },
+                                    modifier = Modifier.testTag("nav_tab_${tab.name.lowercase()}")
+                                )
+                            }
                         }
                     }
                 }
@@ -510,7 +557,7 @@ private fun MainWorkspace(
             ) {
                 if (useRail) {
                     NavigationRail(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
+                        containerColor = MaterialTheme.colorScheme.background
                     ) {
                         tabs.forEach { tab ->
                             val selected = activeTab == tab
@@ -626,10 +673,12 @@ private fun MainWorkspace(
                             location = location,
                             radiusKm = filter.radiusKm,
                             alertsEnabled = nearbyPrefs.alertsEnabled,
+                            themeMode = themeMode,
                             countHomesWithinRadius = marketVm::countHomesWithinRadius,
                             isSaving = isSavingProfile,
                             onSetRadiusKm = marketVm::setRadiusKm,
                             onToggleAlerts = marketVm::setAlertsEnabled,
+                            onThemeModeChange = onThemeModeChange,
                             onUpdateProfile = onUpdateProfile,
                             onRefreshLocation = onRefreshLocation,
                             onSignOut = onSignOut

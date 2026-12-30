@@ -1,8 +1,6 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,16 +19,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.HomeWork
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -40,7 +35,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -73,10 +67,10 @@ fun OnboardingScreen(
     ) {
         Column(
             modifier = Modifier
-                .widthIn(max = 560.dp)
+                .widthIn(max = 520.dp)
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 20.dp),
+                .padding(horizontal = 20.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             Row(
@@ -84,64 +78,55 @@ fun OnboardingScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Surface(
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    shape = RoundedCornerShape(999.dp)
-                ) {
-                    Text(
-                        text = "Step 1 of 2 · Profile",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                    )
-                }
+                Text(
+                    text = "Step 1 of 2",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 TextButton(onClick = onSignOut) {
-                    Text("Switch account")
+                    Text("Sign out")
                 }
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    text = "Welcome to Basera",
+                    text = "Set up profile",
                     style = MaterialTheme.typography.displaySmall,
                     color = MaterialTheme.colorScheme.onBackground
                 )
                 Text(
-                    text = "Signed in as $email. Choose how you'll use the app and add your verified contact number.",
+                    text = email,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "I am joining as",
-                    style = MaterialTheme.typography.titleMedium
+                    text = "Role",
+                    style = MaterialTheme.typography.labelLarge
                 )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    RoleChoiceCard(
-                        title = "Tenant",
-                        subtitle = "Find homes & book visits",
-                        icon = Icons.Rounded.Search,
-                        selected = selectedRole == UserRole.TENANT,
-                        onClick = { selectedRole = UserRole.TENANT },
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("role_tenant_card")
-                    )
-                    RoleChoiceCard(
-                        title = "Owner",
-                        subtitle = "List homes & manage visits",
-                        icon = Icons.Rounded.HomeWork,
-                        selected = selectedRole == UserRole.OWNER,
-                        onClick = { selectedRole = UserRole.OWNER },
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("role_owner_card")
-                    )
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                    val roles = listOf(UserRole.TENANT, UserRole.OWNER)
+                    roles.forEachIndexed { index, role ->
+                        SegmentedButton(
+                            selected = selectedRole == role,
+                            onClick = { selectedRole = role },
+                            shape = SegmentedButtonDefaults.itemShape(index = index, count = roles.size),
+                            colors = SegmentedButtonDefaults.colors(
+                                activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                inactiveContainerColor = MaterialTheme.colorScheme.background,
+                                inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                activeBorderColor = MaterialTheme.colorScheme.primary,
+                                inactiveBorderColor = MaterialTheme.colorScheme.outlineVariant
+                            ),
+                            label = { Text(role.label) },
+                            modifier = Modifier
+                                .height(48.dp)
+                                .testTag(if (role == UserRole.TENANT) "role_tenant_card" else "role_owner_card")
+                        )
+                    }
                 }
             }
 
@@ -151,7 +136,7 @@ fun OnboardingScreen(
                 label = { Text("Full name") },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(10.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("onboarding_name_input")
@@ -165,10 +150,9 @@ fun OnboardingScreen(
                 },
                 label = { Text("Mobile number") },
                 prefix = { Text("+91 ") },
-                supportingText = { Text("10-digit Indian mobile number used for visit coordination") },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(10.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("onboarding_phone_input")
@@ -176,14 +160,14 @@ fun OnboardingScreen(
 
             errorMessage?.let { ErrorBanner(message = it) }
 
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.weight(1f))
 
             Button(
                 onClick = {
                     val trimmed = fullName.trim()
                     when {
-                        trimmed.length < 2 -> errorMessage = "Please enter your full name (at least 2 characters)."
-                        !Formatters.isValidIndianPhone(phone) -> errorMessage = "Enter a valid 10-digit mobile number starting with 6–9."
+                        trimmed.length < 2 -> errorMessage = "Enter your full name."
+                        !Formatters.isValidIndianPhone(phone) -> errorMessage = "Enter a valid 10-digit mobile number."
                         else -> {
                             errorMessage = null
                             onSave(trimmed, phone, selectedRole) { msg -> errorMessage = msg }
@@ -191,84 +175,22 @@ fun OnboardingScreen(
                     }
                 },
                 enabled = !isSaving,
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(54.dp)
+                    .height(52.dp)
                     .testTag("onboarding_continue_button")
             ) {
                 if (isSaving) {
                     CircularProgressIndicator(
-                        modifier = Modifier.size(22.dp),
+                        modifier = Modifier.size(20.dp),
                         color = MaterialTheme.colorScheme.onPrimary,
-                        strokeWidth = 2.5.dp
+                        strokeWidth = 2.dp
                     )
                 } else {
-                    Text(
-                        text = "Continue to location setup",
-                        style = MaterialTheme.typography.titleMedium
-                    )
+                    Text("Continue")
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun RoleChoiceCard(
-    title: String,
-    subtitle: String,
-    icon: ImageVector,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        modifier = modifier.clickable(onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
-        color = if (selected) MaterialTheme.colorScheme.primaryContainer
-        else MaterialTheme.colorScheme.surfaceContainerLowest,
-        border = BorderStroke(
-            width = if (selected) 2.dp else 1.dp,
-            color = if (selected) MaterialTheme.colorScheme.primary
-            else MaterialTheme.colorScheme.outlineVariant
-        )
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = if (selected) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(24.dp)
-                )
-                if (selected) {
-                    Icon(
-                        imageVector = Icons.Rounded.CheckCircle,
-                        contentDescription = "Selected",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
         }
     }
 }

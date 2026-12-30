@@ -1,6 +1,5 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,24 +15,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
-import androidx.compose.material.icons.outlined.Event
-import androidx.compose.material.icons.outlined.Phone
-import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -55,6 +49,7 @@ import com.example.ui.components.Base64PropertyImage
 import com.example.ui.components.BookingStatusBadge
 import com.example.ui.components.EmptyStateView
 import com.example.ui.components.ErrorBanner
+import com.example.ui.components.SponsoredBannerAd
 import com.example.ui.components.baseraChipColors
 import com.example.ui.theme.AmberGold
 import com.example.ui.theme.BotanicalSage
@@ -75,26 +70,15 @@ fun BookingsScreen(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .padding(top = 12.dp, bottom = 8.dp),
+                .padding(horizontal = 20.dp)
+                .padding(top = 12.dp, bottom = 10.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Column {
-                Text(
-                    text = if (role == UserRole.OWNER) "Visit Requests" else "My Visits",
-                    style = MaterialTheme.typography.headlineLarge,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-                Text(
-                    text = if (role == UserRole.OWNER) {
-                        "Approve, decline, or complete tenant property visits."
-                    } else {
-                        "Track your upcoming home visits and chat with owners."
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            Text(
+                text = if (role == UserRole.OWNER) "Requests" else "Visits",
+                style = MaterialTheme.typography.headlineLarge,
+                color = MaterialTheme.colorScheme.onBackground
+            )
 
             if (bookingsState is UiState.Success) {
                 val all = bookingsState.data
@@ -102,34 +86,14 @@ fun BookingsScreen(
                 val confirmedCount = all.count { it.parsedStatus == BookingStatus.CONFIRMED }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(24.dp)
                 ) {
-                    MetricPill(
-                        label = "Pending",
-                        value = "$pendingCount",
-                        accent = AmberGold,
-                        modifier = Modifier.weight(1f)
-                    )
-                    MetricPill(
-                        label = "Confirmed",
-                        value = "$confirmedCount",
-                        accent = BotanicalSage,
-                        modifier = Modifier.weight(1f)
-                    )
+                    StatInline("Pending", "$pendingCount", AmberGold)
+                    StatInline("Confirmed", "$confirmedCount", BotanicalSage)
                     if (role == UserRole.OWNER) {
-                        MetricPill(
-                            label = "Listed",
-                            value = "$listedCount",
-                            accent = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.weight(1f)
-                        )
+                        StatInline("Listed", "$listedCount", MaterialTheme.colorScheme.onBackground)
                     } else {
-                        MetricPill(
-                            label = "Total",
-                            value = "${all.size}",
-                            accent = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.weight(1f)
-                        )
+                        StatInline("Total", "${all.size}", MaterialTheme.colorScheme.onBackground)
                     }
                 }
             }
@@ -158,10 +122,15 @@ fun BookingsScreen(
             }
         }
 
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
         when (bookingsState) {
             UiState.Loading -> {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                    CircularProgressIndicator(
+                        color = MaterialTheme.colorScheme.primary,
+                        strokeWidth = 2.5.dp
+                    )
                 }
             }
             is UiState.Error -> {
@@ -175,27 +144,31 @@ fun BookingsScreen(
                 }
                 if (filtered.isEmpty()) {
                     EmptyStateView(
-                        title = if (role == UserRole.OWNER) "No visit requests yet" else "No booked visits yet",
-                        subtitle = if (role == UserRole.OWNER) {
-                            "When tenants book visits to your listed homes, you can manage them here."
-                        } else {
-                            "Explore nearby rentals and schedule a visit to see it tracked here."
-                        },
-                        actionLabel = if (role == UserRole.TENANT) "Explore homes" else null,
+                        title = if (role == UserRole.OWNER) "No requests" else "No visits",
+                        subtitle = if (role == UserRole.OWNER) "Incoming visit requests appear here." else "Book a visit from any listing.",
+                        actionLabel = if (role == UserRole.TENANT) "Explore" else null,
                         onAction = if (role == UserRole.TENANT) onExploreClick else null
                     )
                 } else {
-                    LazyColumn(
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        items(filtered, key = { it.id }) { booking ->
-                            BookingCard(
+                    LazyColumn(modifier = Modifier.fillMaxSize()) {
+                        itemsIndexed(filtered, key = { _, b -> b.id }) { index, booking ->
+                            BookingRow(
                                 booking = booking,
                                 role = role,
                                 onUpdateStatus = { newStatus -> onUpdateStatus(booking, newStatus) },
                                 onOpenChat = { onOpenChat(booking) }
                             )
+                            if (index < filtered.lastIndex) {
+                                HorizontalDivider(
+                                    color = MaterialTheme.colorScheme.outlineVariant,
+                                    modifier = Modifier.padding(horizontal = 20.dp)
+                                )
+                            }
+                        }
+                        item(key = "bookings_sponsored_banner") {
+                            Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) {
+                                SponsoredBannerAd(testTag = "bookings_sponsored_banner")
+                            }
                         }
                         item { Spacer(modifier = Modifier.height(16.dp)) }
                     }
@@ -206,206 +179,164 @@ fun BookingsScreen(
 }
 
 @Composable
-private fun MetricPill(
+private fun StatInline(
     label: String,
     value: String,
-    accent: androidx.compose.ui.graphics.Color,
-    modifier: Modifier = Modifier
+    accent: androidx.compose.ui.graphics.Color
 ) {
-    Surface(
-        modifier = modifier,
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            Text(
-                text = value,
-                style = MaterialTheme.typography.headlineSmall,
-                color = accent
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
+    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleLarge,
+            color = accent
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
 @Composable
-private fun BookingCard(
+private fun BookingRow(
     booking: Booking,
     role: UserRole,
     onUpdateStatus: (BookingStatus) -> Unit,
     onOpenChat: () -> Unit
 ) {
     val status = booking.parsedStatus
-    Card(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 16.dp)
             .testTag("booking_card_${booking.id}"),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.Top
+        ) {
+            Base64PropertyImage(
+                base64 = booking.propertyCoverBase64,
+                contentDescription = booking.propertyTitle,
+                modifier = Modifier
+                    .width(68.dp)
+                    .aspectRatio(1f)
+                    .clip(RoundedCornerShape(10.dp))
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
-                Base64PropertyImage(
-                    base64 = booking.propertyCoverBase64,
-                    contentDescription = booking.propertyTitle,
-                    modifier = Modifier
-                        .width(72.dp)
-                        .aspectRatio(1f)
-                        .clip(RoundedCornerShape(12.dp))
-                )
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    BookingStatusBadge(status = status)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Text(
                         text = booking.propertyTitle,
                         style = MaterialTheme.typography.titleMedium,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    BookingStatusBadge(status = status)
+                }
+                Text(
+                    text = "${Formatters.formatDisplayDate(booking.visitDateIso)} · ${booking.timeSlot}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = if (role == UserRole.OWNER) {
+                        "${booking.tenantName} · +91 ${booking.tenantPhone}"
+                    } else {
+                        "${booking.propertyLocality} · ${booking.ownerName}"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (!booking.note.isNullOrBlank()) {
+                    Text(
+                        text = booking.note,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
-                    Text(
-                        text = "${booking.propertyLocality} · ${Formatters.formatInr(booking.propertyRentInr)}/mo",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
                 }
             }
+        }
 
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth()
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            OutlinedButton(
+                onClick = onOpenChat,
+                shape = RoundedCornerShape(10.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                modifier = Modifier.height(48.dp)
             ) {
-                Column(
-                    modifier = Modifier.padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Icon(Icons.Outlined.Event, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
-                        Text(
-                            text = Formatters.formatDisplayDate(booking.visitDateIso),
-                            style = MaterialTheme.typography.labelMedium
-                        )
-                    }
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Icon(Icons.Outlined.Schedule, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
-                        Text(
-                            text = booking.timeSlot,
-                            style = MaterialTheme.typography.labelMedium
-                        )
-                    }
-                    if (role == UserRole.OWNER) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Icon(Icons.Outlined.Phone, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(
-                                text = "${booking.tenantName} · +91 ${booking.tenantPhone}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    } else {
-                        Text(
-                            text = "Owner: ${booking.ownerName}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    if (!booking.note.isNullOrBlank()) {
-                        Text(
-                            text = "\"${booking.note}\"",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
+                Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text("Chat")
             }
 
-            // Action Controls
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                OutlinedButton(
-                    onClick = onOpenChat,
-                    shape = RoundedCornerShape(12.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
-                    modifier = Modifier.height(48.dp)
-                ) {
-                    Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Chat")
-                }
-
-                if (role == UserRole.OWNER) {
-                    when (status) {
-                        BookingStatus.PENDING -> {
-                            OutlinedButton(
-                                onClick = { onUpdateStatus(BookingStatus.DECLINED) },
-                                shape = RoundedCornerShape(12.dp),
-                                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(48.dp)
-                                    .testTag("decline_booking_${booking.id}")
-                            ) {
-                                Text("Decline")
-                            }
-                            Button(
-                                onClick = { onUpdateStatus(BookingStatus.CONFIRMED) },
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(48.dp)
-                                    .testTag("approve_booking_${booking.id}")
-                            ) {
-                                Text("Approve")
-                            }
-                        }
-                        BookingStatus.CONFIRMED -> {
-                            Button(
-                                onClick = { onUpdateStatus(BookingStatus.COMPLETED) },
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(48.dp)
-                            ) {
-                                Text("Mark completed")
-                            }
-                        }
-                        else -> Unit
-                    }
-                } else {
-                    if (status == BookingStatus.PENDING || status == BookingStatus.CONFIRMED) {
+            if (role == UserRole.OWNER) {
+                when (status) {
+                    BookingStatus.PENDING -> {
                         OutlinedButton(
-                            onClick = { onUpdateStatus(BookingStatus.CANCELLED) },
-                            shape = RoundedCornerShape(12.dp),
+                            onClick = { onUpdateStatus(BookingStatus.DECLINED) },
+                            shape = RoundedCornerShape(10.dp),
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
                             modifier = Modifier
                                 .weight(1f)
                                 .height(48.dp)
-                                .testTag("cancel_booking_${booking.id}")
+                                .testTag("decline_booking_${booking.id}")
                         ) {
-                            Text("Cancel visit")
+                            Text("Decline")
                         }
+                        Button(
+                            onClick = { onUpdateStatus(BookingStatus.CONFIRMED) },
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .testTag("approve_booking_${booking.id}")
+                        ) {
+                            Text("Approve")
+                        }
+                    }
+                    BookingStatus.CONFIRMED -> {
+                        Button(
+                            onClick = { onUpdateStatus(BookingStatus.COMPLETED) },
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                        ) {
+                            Text("Complete")
+                        }
+                    }
+                    else -> Unit
+                }
+            } else {
+                if (status == BookingStatus.PENDING || status == BookingStatus.CONFIRMED) {
+                    OutlinedButton(
+                        onClick = { onUpdateStatus(BookingStatus.CANCELLED) },
+                        shape = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .testTag("cancel_booking_${booking.id}")
+                    ) {
+                        Text("Cancel")
                     }
                 }
             }

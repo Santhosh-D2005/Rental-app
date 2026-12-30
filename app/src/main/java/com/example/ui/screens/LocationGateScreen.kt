@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,9 +19,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -31,16 +34,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
-import com.example.R
 import com.example.data.LocationGateState
 import com.example.ui.components.ErrorBanner
 
@@ -57,12 +54,6 @@ fun LocationGateScreen(
         onRequestCheck()
     }
 
-    val previewPainter = if (LocalInspectionMode.current) {
-        painterResource(R.drawable.img_location_gate)
-    } else {
-        null
-    }
-
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -73,47 +64,38 @@ fun LocationGateScreen(
     ) {
         Column(
             modifier = Modifier
-                .widthIn(max = 520.dp)
+                .widthIn(max = 420.dp)
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp, vertical = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(18.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Surface(
-                color = MaterialTheme.colorScheme.primaryContainer,
-                shape = RoundedCornerShape(999.dp)
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                shape = CircleShape,
+                modifier = Modifier.size(64.dp)
             ) {
-                Text(
-                    text = "Step 2 of 2 · Location Required",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                )
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Outlined.LocationOn,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
             }
-
-            AsyncImage(
-                model = R.drawable.img_location_gate,
-                contentDescription = "Location map pin illustration",
-                placeholder = previewPainter,
-                error = previewPainter,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(4f / 3f)
-                    .clip(RoundedCornerShape(24.dp))
-            )
 
             val (heading, body) = when (locationState) {
                 LocationGateState.Checking ->
-                    "Finding your neighborhood…" to "Checking your device location so we can show rentals nearby and calculate distances."
+                    "Finding location" to "Detecting your neighborhood."
                 LocationGateState.PermissionRequired ->
-                    "Enable location to continue" to "Basera uses your live location to discover nearby rooms, apartments, and houses and help owners pin properties accurately."
+                    "Location required" to "Allow access to view homes nearby."
                 LocationGateState.ServicesDisabled ->
-                    "Turn on device location" to "Your phone's GPS or Location Services is currently switched off. Turn it on to unlock Basera."
+                    "Turn on GPS" to "Enable Location Services to continue."
                 is LocationGateState.Error ->
-                    "Couldn't detect location" to "Please make sure Location Services are active and tap retry."
+                    "Location unavailable" to "Check GPS settings and retry."
                 is LocationGateState.Ready ->
-                    "Location ready" to locationState.location.fullAddress
+                    "Ready" to locationState.location.fullAddress
             }
 
             Text(
@@ -133,13 +115,14 @@ fun LocationGateScreen(
                 ErrorBanner(message = locationState.message)
             }
 
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
             when (locationState) {
                 LocationGateState.Checking -> {
                     CircularProgressIndicator(
-                        modifier = Modifier.size(36.dp),
-                        color = MaterialTheme.colorScheme.primary
+                        modifier = Modifier.size(28.dp),
+                        color = MaterialTheme.colorScheme.primary,
+                        strokeWidth = 2.5.dp
                     )
                 }
                 LocationGateState.PermissionRequired -> {
@@ -152,13 +135,13 @@ fun LocationGateScreen(
                                 )
                             )
                         },
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(54.dp)
+                            .height(50.dp)
                             .testTag("grant_location_button")
                     ) {
-                        Text("Allow location access")
+                        Text("Allow location")
                     }
                     OutlinedButton(
                         onClick = {
@@ -168,12 +151,12 @@ fun LocationGateScreen(
                             )
                             runCatching { context.startActivity(intent) }
                         },
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(48.dp)
                     ) {
-                        Text("Open app settings")
+                        Text("App settings")
                     }
                 }
                 LocationGateState.ServicesDisabled -> {
@@ -182,34 +165,34 @@ fun LocationGateScreen(
                             val intent = Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
                             runCatching { context.startActivity(intent) }
                         },
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(54.dp)
+                            .height(50.dp)
                             .testTag("open_location_settings_button")
                     ) {
-                        Text("Turn on Location Services")
+                        Text("Open settings")
                     }
                     OutlinedButton(
                         onClick = onRequestCheck,
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(48.dp)
                     ) {
-                        Text("I turned it on · Retry")
+                        Text("Retry")
                     }
                 }
                 is LocationGateState.Error -> {
                     Button(
                         onClick = onRequestCheck,
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(54.dp)
+                            .height(50.dp)
                             .testTag("retry_location_button")
                     ) {
-                        Text("Retry location check")
+                        Text("Retry")
                     }
                 }
                 is LocationGateState.Ready -> Unit
